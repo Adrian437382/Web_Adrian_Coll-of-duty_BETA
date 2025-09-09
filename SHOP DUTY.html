@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فروشگاه آیتم‌های کالاف دیوتی موبایل | CODM Items Shop</title>
+  <meta name="description" content="فروشگاه آیتم‌های کالاف دیوتی موبایل با امکان سفارش سریع، پنل مدیریت، حالت تاریک/روشن، پشتیبانی تلگرام و واتساپ، و قیمت دلاری." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /*
+    ==========================================================
+    ===============   تنظیمات کلی و تم‌ها   ==================
+    ==========================================================
+    - این پروژه یک تک‌فایل HTML است که تمام ویژگی‌های خواسته‌شده را دارد:
+      1) حالت تاریک و روشن
+      2) پشتیبانی واتساپ و تلگرام
+      3) قیمت‌ها به دلار
+      4) درباره ما
+      5) لیست آخرین سفارش‌ها
+      6) پنل مدیریت ساده سمت کاربر (localStorage)
+      7) جستجو/فیلتر/مرتب‌سازی
+      8) ریسپانسیو کامل
+    - توجه: برای عملکرد کامل سبد خرید و پنل مدیریت، این نسخه از localStorage استفاده می‌کند.
+    */
+
+    :root {
+      --bg: #0b0f14;
+      --bg-soft: #0e141b;
+      --bg-card: #0f1720;
+      --text: #f4f6f9;
+      --muted: #9fb0c3;
+      --primary: #23a6f0; /* رنگ آبی برای دکمه‌ها */
+      --primary-2: #0ea5e9;
+      --accent: #22c55e;  /* سبز تایید */
+      --danger: #ef4444;  /* قرمز حذف/خطا */
+      --warning: #f59e0b; /* زرد هشدار */
+      --card-border: #1f2a37;
+      --shadow: 0 10px 25px rgba(0, 0, 0, .35);
+      --radius: 16px;
+      --radius-sm: 12px;
+    }
+
+    /* تم روشن */
+    :root.light {
+      --bg: #f6f8fb;
+      --bg-soft: #eef2f7;
+      --bg-card: #ffffff;
+      --text: #0b1220;
+      --muted: #4b5563;
+      --primary: #2563eb;
+      --primary-2: #3b82f6;
+      --accent: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --card-border: #e5e7eb;
+      --shadow: 0 8px 18px rgba(12, 18, 32, .10);
+    }
+
+    * { box-sizing: border-box }
+    html, body { height: 100% }
+    body {
+      margin: 0;
+      font-family: 'Vazirmatn', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(1200px 700px at 80% -10%, rgba(35,166,240,.12), transparent 60%),
+                  radial-gradient(800px 500px at -10% -10%, rgba(34,197,94,.10), transparent 50%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+
+    a { color: inherit; text-decoration: none }
+    img { max-width: 100%; display: block; border-radius: var(--radius-sm) }
+
+    .container {
+      width: min(1200px, 92vw);
+      margin: 0 auto;
+    }
+
+    /*
+    ============================
+    ======== هدر سایت ==========
+    ============================
+    */
+    header.site-header {
+      position: sticky;
+      top: 0; z-index: 100;
+      backdrop-filter: saturate(160%) blur(10px);
+      background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0));
+      border-bottom: 1px solid var(--card-border);
+    }
+    .nav {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 0;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 900; font-size: 20px;
+      letter-spacing: .5px;
+    }
+    .brand img { width: 36px; height: 36px }
+
+    .searchbar { display: flex; gap: 10px; justify-content: center }
+    .searchbar input {
+      width: min(520px, 70vw);
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--bg-card);
+      color: var(--text);
+      outline: none;
+    }
+
+    .actions { display: flex; justify-content: flex-end; gap: 8px; align-items: center }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: var(--primary);
+      color: white; font-weight: 700; letter-spacing: .2px;
+      cursor: pointer; box-shadow: var(--shadow);
+      transition: transform .08s ease, background .2s ease, opacity .2s ease;
+      user-select: none;
+    }
+    .btn:hover { transform: translateY(-1px) }
+    .btn.secondary { background: var(--bg-card); color: var(--text); border-color: var(--card-border) }
+    .btn.ghost { background: transparent; border-color: var(--card-border) }
+    .btn.icon { padding: 8px 10px }
+
+    .toggle {
+      position: relative; width: 64px; height: 36px; border-radius: 18px;
+      background: var(--bg-card); border: 1px solid var(--card-border);
+      display: inline-flex; align-items: center; padding: 4px; cursor: pointer;
+    }
+    .toggle .knob { width: 28px; height: 28px; background: var(--primary);
+      border-radius: 999px; transform: translateX(0); transition: transform .2s ease }
+    .toggle.active .knob { transform: translateX(28px) }
+
+    /*
+    =======================================
+    ======== بخش قهرمان (Hero Section) =====
+    =======================================
+    */
+    .hero {
+      padding: 36px 0 26px;
+      display: grid; grid-template-columns: 2fr 1.2fr; gap: 24px; align-items: center;
+    }
+    .hero .title { font-size: clamp(24px, 4.2vw, 44px); font-weight: 900; line-height: 1.2 }
+    .hero .subtitle { color: var(--muted); margin-top: 8px }
+    .hero .cta { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap }
+    .hero .card {
+      background: linear-gradient(180deg, rgba(35,166,240,.08), rgba(35,166,240,0));
+      border: 1px solid var(--card-border);
+      padding: 18px; border-radius: var(--radius);
+    }
+
+    /*
+    ==============================
+    ======== فیلتر و مرتب ========
+    ==============================
+    */
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 20px 0 }
+    .select, .input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--bg-card); color: var(--text) }
+    .chip { padding: 6px 10px; border-radius: 999px; border: 1px dashed var(--card-border); background: var(--bg-soft); color: var(--muted); font-size: 12px }
+
+    /*
+    ==============================
+    =========== گرید ==============
+    ==============================
+    */
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px }
+    @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr) } }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr } .grid { grid-template-columns: repeat(2, 1fr) } }
+    @media (max-width: 520px) { .grid { grid-template-columns: 1fr } }
+
+    .card {
+      border: 1px solid var(--card-border); border-radius: var(--radius);
+      background: var(--bg-card); box-shadow: var(--shadow); overflow: hidden;
+      display: grid; grid-template-rows: auto 1fr auto;
+    }
+    .card .meta { padding: 12px 14px }
+    .card .meta .name { font-weight: 800 }
+    .card .meta .tag { font-size: 12px; color: var(--muted) }
+    .price { display: flex; gap: 6px; align-items: center; font-weight: 900 }
+    .card .actions { padding: 12px 14px; display: flex; gap: 8px; align-items: center; justify-content: space-between }
+
+    .qty {
+      display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--card-border); background: var(--bg-soft);
+      padding: 6px 10px; border-radius: 12px
+    }
+    .qty button { background: transparent; border: none; color: var(--text); cursor: pointer; font-size: 16px }
+
+    /*
+    ================================
+    ========= سایدبار سبد ==========
+    ================================
+    */
+    .drawer {
+      position: fixed; inset: 0 0 0 auto; width: min(420px, 92vw); translate: 100% 0; transition: translate .25s ease;
+      background: var(--bg-card); border-left: 1px solid var(--card-border); z-index: 120; display: grid; grid-template-rows: auto 1fr auto;
+      box-shadow: var(--shadow)
+    }
+    .drawer.active { translate: 0 0 }
+    .drawer .head, .drawer .foot { padding: 14px; border-bottom: 1px solid var(--card-border) }
+    .drawer .foot { border-top: 1px solid var(--card-border); border-bottom: none }
+    .cart-list { padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto }
+    .cart-item { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; border: 1px dashed var(--card-border); border-radius: 12px; padding: 8px }
+    .cart-item .name { font-weight: 800 }
+    .cart-item .meta { font-size: 12px; color: var(--muted) }
+
+    .total { display: flex; align-items: center; justify-content: space-between; font-weight: 900; font-size: 18px }
+
+    /*
+    ==================================
+    ========= پنل مدیریت (UI) =========
+    ==================================
+    */
+    .admin-panel {
+      position: fixed; inset: 0; display: none; z-index: 140; place-items: center;
+      background: rgba(0,0,0,.55);
+    }
+    .admin-panel.active { display: grid }
+    .admin-card { width: min(900px, 96vw); background: var(--bg-card); border: 1px solid var(--card-border); border-radius: 16px; box-shadow: var(--shadow); display: grid; grid-template-rows: auto 1fr }
+    .admin-card .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--card-border) }
+    .admin-grid { padding: 14px; display: grid; grid-template-columns: 280px 1fr; gap: 14px }
+    .admin-menu { border: 1px solid var(--card-border); border-radius: 12px; padding: 10px; display: grid; gap: 6px; background: var(--bg-soft) }
+    .admin-menu button { text-align: right }
+    .admin-content { border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; background: var(--bg-soft); overflow: auto; max-height: 70vh }
+
+    .field { display: grid; gap: 6px; margin-bottom: 10px }
+    .field label { font-size: 12px; color: var(--muted) }
+    .field input, .field select, .field textarea {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--bg-card); color: var(--text)
+    }
+    .table { width: 100%; border-collapse: collapse }
+    .table th, .table td { border-bottom: 1px solid var(--card-border); padding: 10px; text-align: right }
+
+    /*
+    =============================
+    ========= درباره ما ==========
+    =============================
+    */
+    .about { margin: 36px 0; display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px }
+    @media (max-width: 900px) { .about { grid-template-columns: 1fr } }
+
+    /*
+    ============================
+    ========= فوتر =============
+    ============================
+    */
+    footer { border-top: 1px solid var(--card-border); margin-top: 36px; background: var(--bg-card) }
+    .foot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 24px 0 }
+    @media (max-width: 900px) { .foot-grid { grid-template-columns: repeat(2, 1fr) } }
+    @media (max-width: 560px) { .foot-grid { grid-template-columns: 1fr } }
+
+    .copyright { text-align: center; color: var(--muted); font-size: 13px; padding-bottom: 18px }
+
+    /* دکمه‌های شناور پشتیبانی */
+    .support-fab {
+      position: fixed; z-index: 150; inset: auto 16px 16px auto; display: grid; gap: 10px; justify-items: end
+    }
+    .fab { display: inline-flex; align-items: center; gap: 10px; background: var(--primary); color: #fff; padding: 10px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); box-shadow: var(--shadow) }
+
+    /* انیمیشن‌های کوچک */
+    .fade-in { animation: fade .2s ease }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: translateY(0) } }
+
+  </style>
+</head>
+<body>
+  <!-- هدر و ناوبری -->
+  <header class="site-header">
+    <div class="container nav">
+      <div class="brand">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/3/39/Call_of_Duty_Mobile_Logo.png" alt="CODM Logo" />
+        <span>فروشگاه کالاف دیوتی موبایل</span>
+      </div>
+      <div class="searchbar">
+        <input id="searchInput" type="search" placeholder="جستجوی آیتم‌ها (مثلاً: CP, اسکین، باندل...)" />
+      </div>
+      <div class="actions">
+        <button id="darkToggle" class="btn secondary icon" title="تاریک/روشن">
+          <span id="themeLabel">تاریک</span>
+        </button>
+        <button id="cartBtn" class="btn icon" title="سبد خرید">🛒 سبد</button>
+        <button id="adminBtn" class="btn ghost" title="پنل مدیریت">⚙️ مدیریت</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- بخش قهرمان -->
+    <section class="hero">
+      <div>
+        <h1 class="title">تمام آیتم‌های محبوب <span style="color:var(--primary)">Call of Duty: Mobile</span> در یک‌جا</h1>
+        <p class="subtitle">خرید سریع، تحویل امن، قیمت‌ها به دلار، پشتیبانی ۲۴/۷ در واتساپ و تلگرام. حالت تاریک/روشن، آخرین سفارش‌ها و پنل مدیریت ویژه فروشگاه.</p>
+        <div class="cta">
+          <button class="btn" onclick="scrollToId('catalog')">مشاهده کاتالوگ</button>
+          <button class="btn secondary" onclick="scrollToId('about')">درباره ما</button>
+          <span class="chip">قیمت‌ها: USD ($)</span>
+        </div>
+      </div>
+      <div class="card">
+        <b>آخرین سفارش‌ها</b>
+        <div id="lastOrders" class="fade-in" style="display:grid; gap:10px; margin-top:10px"></div>
+        <div style="display:flex; gap:10px; margin-top:12px">
+          <button class="btn ghost" onclick="refreshLastOrders()">بروزرسانی</button>
+          <button class="btn" onclick="openCart()">رفتن به سبد</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- نوار ابزار فیلتر/مرتب -->
+    <section class="toolbar">
+      <select id="filterCategory" class="select">
+        <option value="all">همه دسته‌ها</option>
+        <option value="cp">CP (سکه کالاف)</option>
+        <option value="skin">اسکین‌ها</option>
+        <option value="bundle">باندل</option>
+        <option value="bp">بتل‌پَس</option>
+        <option value="crate">کریت/جعبه</option>
+      </select>
+      <select id="sortSelect" class="select">
+        <option value="pop">مرتب بر اساس محبوبیت</option>
+        <option value="price-asc">ارزان‌ترین</option>
+        <option value="price-desc">گران‌ترین</option>
+        <option value="name">حروف الفبا</option>
+      </select>
+      <button class="btn secondary" id="resetFilters">بازنشانی فیلترها</button>
+      <span class="chip">نتایج: <b id="resultsCount">0</b> مورد</span>
+    </section>
+
+    <!-- کاتالوگ -->
+    <section id="catalog" class="grid"></section>
+
+    <!-- درباره ما -->
+    <section id="about" class="about">
+      <div class="card">
+        <div class="meta">
+          <h2 style="margin: 6px 0 0">درباره فروشگاه</h2>
+          <p style="color:var(--muted); margin: 6px 0 12px">ما یک تیم گیمرهای قدیمی هستیم که از سال 2020 به شکل تخصصی روی آیتم‌های CODM کار می‌کنیم. هدف ما ارائه بهترین قیمت‌های دلاری و تحویل سریع است.</p>
+        </div>
+        <div class="meta">
+          <ul style="margin:0; padding: 0 18px">
+            <li>قیمت‌گذاری شفاف به دلار (USD)</li>
+            <li>پشتیبانی ۲۴/۷ در تلگرام و واتساپ</li>
+            <li>گارانتی بازگشت وجه در صورت عدم تحویل</li>
+            <li>پیگیری آنلاین وضعیت سفارش</li>
+            <li>فاکتور دیجیتال و ایمیل تایید</li>
+          </ul>
+        </div>
+        <div class="meta" style="display:flex; gap:10px; flex-wrap:wrap">
+          <a class="btn" href="#" onclick="openSupport('whatsapp')">واتساپ</a>
+          <a class="btn secondary" href="#" onclick="openSupport('telegram')">تلگرام</a>
+        </div>
+      </div>
+      <div class="card">
+        <img src="https://images.unsplash.com/photo-1603481588273-4bbb1a73d2b0?q=80&w=1200&auto=format&fit=crop" alt="CODM Items" />
+      </div>
+    </section>
+
+    <!-- سوالات متداول -->
+    <section class="card" style="padding: 14px">
+      <h3 style="margin: 8px 0 0">سوالات متداول</h3>
+      <details class="meta"><summary><b>تحویل آیتم‌ها چقدر زمان می‌برد؟</b></summary><p>معمولاً بین 5 تا 30 دقیقه. بسته به نوع آیتم و ترافیک سفارشات ممکن است متفاوت باشد.</p></details>
+      <details class="meta"><summary><b>واحد پولی چطور محاسبه می‌شود؟</b></summary><p>تمام قیمت‌ها به دلار آمریکا ($) نمایش داده می‌شوند. تبدیل به ارز محلی بر عهده کاربر است.</p></details>
+      <details class="meta"><summary><b>آیا نیاز به اطلاعات اکانت دارم؟</b></summary><p>برای برخی آیتم‌ها تنها UID کافی است. هرگز رمز عبور شما درخواست نمی‌شود.</p></details>
+    </section>
+  </main>
+
+  <!-- فوتر -->
+  <footer>
+    <div class="container foot-grid">
+      <div>
+        <h4>فروشگاه کالاف</h4>
+        <p style="color:var(--muted)">بهترین مرجع خرید آیتم‌های CODM با قیمت دلاری و تحویل سریع.</p>
+      </div>
+      <div>
+        <h4>دسترسی سریع</h4>
+        <ul style="margin:0; padding: 0 18px">
+          <li><a href="#catalog">کاتالوگ</a></li>
+          <li><a href="#about">درباره ما</a></li>
+          <li><a href="#" onclick="openAdmin()">پنل مدیریت</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>پشتیبانی</h4>
+        <p style="color:var(--muted)">از طریق واتساپ یا تلگرام در ۷ روز هفته پاسخگو هستیم.</p>
+        <div style="display:flex; gap:10px">
+          <a class="btn" href="#" onclick="openSupport('whatsapp')">WhatsApp</a>
+          <a class="btn secondary" href="#" onclick="openSupport('telegram')">Telegram</a>
+        </div>
+      </div>
+      <div>
+        <h4>خبرنامه</h4>
+        <div class="field">
+          <label for="newsletterEmail">ایمیل شما</label>
+          <input id="newsletterEmail" type="email" placeholder="you@example.com" />
+        </div>
+        <button class="btn" onclick="subscribe()">عضویت</button>
+      </div>
+    </div>
+    <div class="container copyright">© <span id="year"></span> CODM Items Shop – همه حقوق محفوظ است.</div>
+  </footer>
+
+  <!-- سایدبار سبد خرید -->
+  <aside id="drawer" class="drawer">
+    <div class="head">
+      <b>سبد خرید</b>
+    </div>
+    <div id="cartList" class="cart-list"></div>
+    <div class="foot">
+      <div class="total"><span>جمع کل</span> <span id="cartTotal">$0.00</span></div>
+      <div style="display:flex; gap:10px; margin-top:10px">
+        <button class="btn secondary" onclick="closeCart()">بستن</button>
+        <button class="btn" onclick="checkout()">ثبت سفارش</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- پنل مدیریت -->
+  <section id="adminPanel" class="admin-panel">
+    <div class="admin-card">
+      <div class="head">
+        <b>پنل مدیریت</b>
+        <div style="display:flex; gap:8px; align-items:center">
+          <span id="adminStatus" class="chip">میهمان</span>
+          <button class="btn secondary" onclick="closeAdmin()">بستن</button>
+        </div>
+      </div>
+      <div class="admin-grid">
+        <div class="admin-menu">
+          <button class="btn secondary" onclick="adminRoute('login')">ورود</button>
+          <button class="btn secondary" onclick="adminRoute('products')">مدیریت محصولات</button>
+          <button class="btn secondary" onclick="adminRoute('orders')">سفارش‌ها</button>
+          <button class="btn secondary" onclick="adminRoute('settings')">تنظیمات</button>
+        </div>
+        <div id="adminContent" class="admin-content"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- دکمه‌های شناور پشتیبانی -->
+  <div class="support-fab">
+    <a id="whatsappBtn" class="fab" target="_blank" rel="noopener">💬 واتساپ</a>
+    <a id="telegramBtn" class="fab secondary" target="_blank" rel="noopener" style="background: var(--bg-card); color: var(--text)">✈️ تلگرام</a>
+  </div>
+
+  <script>
+    // =========================================
+    // ============ داده‌های نمونه اولیه =========
+    // =========================================
+    const sampleProducts = [
+      { id: 'cp80',   name: '80 CP',        category: 'cp',     price: 0.99,  img: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1000&auto=format&fit=crop', popular: 8 },
+      { id: 'cp420',  name: '420 CP',       category: 'cp',     price: 4.99,  img: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=1000&auto=format&fit=crop', popular: 10 },
+      { id: 'cp880',  name: '880 CP',       category: 'cp',     price: 9.49,  img: 'https://images.unsplash.com/photo-1520975916090-3105956dac38?q=80&w=1000&auto=format&fit=crop', popular: 9 },
+      { id: 'cp2400', name: '2400 CP',      category: 'cp',     price: 24.99, img: 'https://images.unsplash.com/photo-1553481187-be93c21490a9?q=80&w=1000&auto=format&fit=crop', popular: 9 },
+      { id: 'bp-s1',  name: 'Battle Pass',  category: 'bp',     price: 9.99,  img: 'https://images.unsplash.com/photo-1542751110-97427bbecf20?q=80&w=1000&auto=format&fit=crop', popular: 7 },
+      { id: 'skin-arctic', name: 'Skin: Arctic Camo', category: 'skin', price: 3.99, img: 'https://images.unsplash.com/photo-1535223289827-42f1e9919769?q=80&w=1000&auto=format&fit=crop', popular: 6 },
+      { id: 'skin-gold',   name: 'Skin: Gold Legendary', category: 'skin', price: 14.99, img: 'https://images.unsplash.com/photo-1542751371-5a0b0b37dede?q=80&w=1000&auto=format&fit=crop', popular: 9 },
+      { id: 'bundle-pro',  name: 'Bundle: Pro Starter',  category: 'bundle', price: 12.49, img: 'https://images.unsplash.com/photo-1520974735194-9e0ce9bb95cd?q=80&w=1000&auto=format&fit=crop', popular: 8 },
+      { id: 'crate-neo',   name: 'Crate: Neo Tech',      category: 'crate',  price: 2.49, img: 'https://images.unsplash.com/photo-1520975940505-c2cf664f3c83?q=80&w=1000&auto=format&fit=crop', popular: 5 },
+      { id: 'bundle-elite',name: 'Bundle: Elite Armory', category: 'bundle', price: 19.99, img: 'https://images.unsplash.com/photo-1598514982839-552d5a162fb8?q=80&w=1000&auto=format&fit=crop', popular: 10 },
+      { id: 'skin-ghost',  name: 'Skin: Ghost Operator', category: 'skin',   price: 7.99, img: 'https://images.unsplash.com/photo-1536697246787-1f7ae568d90e?q=80&w=1000&auto=format&fit=crop', popular: 10 },
+      { id: 'bp-plus',     name: 'Battle Pass Plus',     category: 'bp',     price: 19.99, img: 'https://images.unsplash.com/photo-1553481187-0fa3a4b7b160?q=80&w=1000&auto=format&fit=crop', popular: 8 },
+    ];
+
+    // سفارش‌های نمونه (آخرین سفارش)
+    const sampleOrders = [
+      { id: 'ORD-10231', user: 'امیر', item: '420 CP', amount: 4.99, time: '10 دقیقه پیش' },
+      { id: 'ORD-10230', user: 'ستایش', item: 'Battle Pass', amount: 9.99, time: '35 دقیقه پیش' },
+      { id: 'ORD-10229', user: 'Parsa', item: 'Skin: Ghost Operator', amount: 7.99, time: '1 ساعت پیش' },
+      { id: 'ORD-10228', user: 'Ali', item: '2400 CP', amount: 24.99, time: '2 ساعت پیش' },
+    ];
+
+    // لینک‌های پشتیبانی (ویرایش از پنل مدیریت ممکن است)
+    const defaultSupport = {
+      whatsapp: 'https://wa.me/1234567890',
+      telegram: 'https://t.me/your_handle'
+    };
+
+    // حالت تم ذخیره می‌شود
+    const THEME_KEY = 'codm_theme';
+    const DB_KEY_PRODUCTS = 'codm_products';
+    const DB_KEY_ORDERS = 'codm_orders';
+    const DB_KEY_SUPPORT = 'codm_support';
+    const DB_KEY_ADMIN = 'codm_admin';
+
+    // وضعیت در حافظه
+    let state = {
+      products: [],
+      cart: [],
+      orders: [],
+      support: { ...defaultSupport },
+      admin: { loggedIn: false, user: null },
+      filters: { category: 'all', q: '', sort: 'pop' }
+    };
+
+    // ابزارهای کمکی
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const fmt = n => `$${n.toFixed(2)}`;
+
+    // اسکرول نرم
+    function scrollToId(id){
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // =========================
+    // ====== تم تاریک/روشن =====
+    // =========================
+    function applyTheme(theme){
+      if(theme === 'light') document.documentElement.classList.add('light');
+      else document.documentElement.classList.remove('light');
+      localStorage.setItem(THEME_KEY, theme);
+      $('#themeLabel').textContent = theme === 'light' ? 'روشن' : 'تاریک';
+    }
+
+    function toggleTheme(){
+      const cur = localStorage.getItem(THEME_KEY) || 'dark';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+
+    // =========================
+    // ======== کاتالوگ =========
+    // =========================
+    function loadDB(){
+      const prod = JSON.parse(localStorage.getItem(DB_KEY_PRODUCTS) || 'null');
+      const orders = JSON.parse(localStorage.getItem(DB_KEY_ORDERS) || 'null');
+      const support = JSON.parse(localStorage.getItem(DB_KEY_SUPPORT) || 'null');
+      const admin = JSON.parse(localStorage.getItem(DB_KEY_ADMIN) || 'null');
+      state.products = prod?.length ? prod : sampleProducts;
+      state.orders = orders?.length ? orders : sampleOrders;
+      state.support = support || defaultSupport;
+      state.admin = admin || { loggedIn: false, user: null };
+    }
+
+    function saveDB(){
+      localStorage.setItem(DB_KEY_PRODUCTS, JSON.stringify(state.products));
+      localStorage.setItem(DB_KEY_ORDERS, JSON.stringify(state.orders));
+      localStorage.setItem(DB_KEY_SUPPORT, JSON.stringify(state.support));
+      localStorage.setItem(DB_KEY_ADMIN, JSON.stringify(state.admin));
+    }
+
+    function renderCatalog(){
+      const grid = $('#catalog');
+      grid.innerHTML = '';
+      const q = state.filters.q.trim().toLowerCase();
+      const items = state.products
+        .filter(p => state.filters.category === 'all' ? true : p.category === state.filters.category)
+        .filter(p => p.name.toLowerCase().includes(q));
+
+      // مرتب‌سازی
+      items.sort((a,b)=>{
+        const s = state.filters.sort;
+        if(s==='price-asc') return a.price - b.price;
+        if(s==='price-desc') return b.price - a.price;
+        if(s==='name') return a.name.localeCompare(b.name);
+        return b.popular - a.popular; // پیش‌فرض: محبوبیت
+      });
+
+      $('#resultsCount').textContent = items.length;
+
+      for(const p of items){
+        const card = document.createElement('article');
+        card.className = 'card fade-in';
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.name}" loading="lazy" />
+          <div class="meta">
+            <div class="name">${p.name}</div>
+            <div class="tag">دسته: ${mapCategory(p.category)}</div>
+          </div>
+          <div class="actions">
+            <div class="price">${fmt(p.price)}</div>
+            <div style="display:flex; gap:8px; align-items:center">
+              <div class="qty">
+                <button onclick="changeQty('${p.id}', -1)">−</button>
+                <b id="qty-${p.id}">1</b>
+                <button onclick="changeQty('${p.id}', 1)">+</button>
+              </div>
+              <button class="btn" onclick="addToCart('${p.id}')">افزودن</button>
+            </div>
+          </div>`;
+        grid.appendChild(card);
+      }
+    }
+
+    function mapCategory(c){
+      return {
+        cp: 'CP', skin: 'اسکین', bundle: 'باندل', bp: 'بتل‌پس', crate: 'جعبه'
+      }[c] || c;
+    }
+
+    function changeQty(id, delta){
+      const el = document.getElementById(`qty-${id}`);
+      const v = Math.max(1, (parseInt(el.textContent)||1) + delta);
+      el.textContent = v;
+    }
+
+    // =========================
+    // ========= سبد ==========
+    // =========================
+    function addToCart(id){
+      const qty = parseInt(document.getElementById(`qty-${id}`)?.textContent || '1');
+      const item = state.products.find(p=>p.id===id);
+      if(!item) return;
+      const exist = state.cart.find(c=>c.id===id);
+      if(exist) exist.qty += qty; else state.cart.push({ id, qty, price: item.price, name: item.name, img: item.img });
+      openCart();
+      renderCart();
+    }
+
+    function removeFromCart(id){
+      state.cart = state.cart.filter(c=>c.id!==id);
+      renderCart();
+    }
+
+    function openCart(){ $('#drawer').classList.add('active'); }
+    function closeCart(){ $('#drawer').classList.remove('active'); }
+
+    function renderCart(){
+      const list = $('#cartList');
+      list.innerHTML = '';
+      let total = 0;
+      for(const c of state.cart){
+        const p = state.products.find(p=>p.id===c.id);
+        const subtotal = c.qty * c.price;
+        total += subtotal;
+        const row = document.createElement('div');
+        row.className = 'cart-item';
+        row.innerHTML = `
+          <img src="${p?.img || c.img}" alt="${c.name}" />
+          <div>
+            <div class="name">${c.name}</div>
+            <div class="meta">تعداد: ${c.qty} | قیمت واحد: ${fmt(c.price)}</div>
+            <div class="meta">جمع: ${fmt(subtotal)}</div>
+          </div>
+          <button class="btn secondary" onclick="removeFromCart('${c.id}')">حذف</button>`;
+        list.appendChild(row);
+      }
+      $('#cartTotal').textContent = fmt(total);
+    }
+
+    function checkout(){
+      if(state.cart.length===0) return alert('سبد شما خالی است.');
+      const id = 'ORD-' + Math.floor(10000 + Math.random()*90000);
+      const amount = state.cart.reduce((s,c)=> s + c.qty*c.price, 0);
+      const item = state.cart[0]?.name + (state.cart.length>1 ? ` +${state.cart.length-1} آیتم دیگر` : '');
+      const order = { id, user: 'کاربر', item, amount: +amount.toFixed(2), time: 'همین الان' };
+      state.orders.unshift(order);
+      state.cart = [];
+      saveDB();
+      renderCart();
+      refreshLastOrders();
+      alert('سفارش ثبت شد! شناسه: ' + id);
+    }
+
+    // ===============================
+    // ======= آخرین سفارش‌ها =========
+    // ===============================
+    function refreshLastOrders(){
+      const wrap = $('#lastOrders');
+      wrap.innerHTML = '';
+      for(const o of state.orders.slice(0,4)){
+        const row = document.createElement('div');
+        row.className = 'card';
+        row.innerHTML = `<div class="meta">
+          <div style="display:flex; justify-content:space-between; gap:8px">
+            <b>${o.user}</b>
+            <span class="chip">${o.time}</span>
+          </div>
+          <div style="color:var(--muted)">${o.item}</div>
+          <div style="margin-top:6px; font-weight:900">${fmt(o.amount)}</div>
+        </div>`;
+        wrap.appendChild(row);
+      }
+    }
+
+    // =================================
+    // ========= پشتیبانی FAB ==========
+    // =================================
+    function applySupportLinks(){
+      $('#whatsappBtn').href = state.support.whatsapp;
+      $('#telegramBtn').href = state.support.telegram;
+    }
+
+    function openSupport(type){
+      window.open(type==='whatsapp'? state.support.whatsapp : state.support.telegram, '_blank');
+    }
+
+    // ===============================
+    // ========= پنل مدیریت ==========
+    // ===============================
+    function openAdmin(){ $('#adminPanel').classList.add('active'); renderAdmin(); }
+    function closeAdmin(){ $('#adminPanel').classList.remove('active'); }
+
+    function renderAdmin(){
+      $('#adminStatus').textContent = state.admin.loggedIn ? `وارد شده: ${state.admin.user}` : 'میهمان';
+      adminRoute('products');
+    }
+
+    function adminRoute(route){
+      const el = $('#adminContent');
+      if(route==='login'){
+        el.innerHTML = `
+          <div class="field">
+            <label>نام کاربری</label>
+            <input id="adminUser" placeholder="admin" />
+          </div>
+          <div class="field">
+            <label>رمز عبور</label>
+            <input id="adminPass" type="password" placeholder="••••••" />
+          </div>
+          <button class="btn" onclick="adminLogin()">ورود</button>
+          <p class="meta" style="color:var(--muted); margin-top:10px">نکته: این ورود صرفاً سمت کاربر است و برای آزمایش طراحی شده.</p>`;
+        return;
+      }
+      if(route==='products'){
+        const rows = state.products.map(p=>`
+          <tr>
+            <td>${p.id}</td>
+            <td>${p.name}</td>
+            <td>${mapCategory(p.category)}</td>
+            <td>${fmt(p.price)}</td>
+            <td>
+              <button class="btn secondary" onclick="prefill('${p.id}')">ویرایش</button>
+              <button class="btn" style="background:var(--danger)" onclick="deleteProduct('${p.id}')">حذف</button>
+            </td>
+          </tr>`).join('');
+        el.innerHTML = `
+          <h3>مدیریت محصولات</h3>
+          <div class="card" style="padding:12px; margin-bottom:12px">
+            <div class="field"><label>شناسه</label><input id="p_id" placeholder="مثل cp5000" /></div>
+            <div class="field"><label>نام</label><input id="p_name" placeholder="نام محصول" /></div>
+            <div class="field"><label>دسته</label>
+              <select id="p_cat">
+                <option value="cp">CP</option>
+                <option value="skin">اسکین</option>
+                <option value="bundle">باندل</option>
+                <option value="bp">بتل‌پس</option>
+                <option value="crate">جعبه</option>
+              </select>
+            </div>
+            <div class="field"><label>قیمت (USD)</label><input id="p_price" type="number" step="0.01" placeholder="0.00" /></div>
+            <div class="field"><label>تصویر (URL)</label><input id="p_img" placeholder="https://..." /></div>
+            <div class="field"><label>محبوبیت (0-10)</label><input id="p_pop" type="number" min="0" max="10" value="5" /></div>
+            <div style="display:flex; gap:10px">
+              <button class="btn" onclick="saveProduct()">ذخیره / افزودن</button>
+              <button class="btn secondary" onclick="clearForm()">پاک کردن فرم</button>
+            </div>
+          </div>
+          <table class="table">
+            <thead><tr><th>ID</th><th>نام</th><th>دسته</th><th>قیمت</th><th>عملیات</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+        return;
+      }
+      if(route==='orders'){
+        const rows = state.orders.map(o=>`
+          <tr>
+            <td>${o.id}</td>
+            <td>${o.user}</td>
+            <td>${o.item}</td>
+            <td>${fmt(o.amount)}</td>
+            <td>${o.time}</td>
+          </tr>`).join('');
+        el.innerHTML = `
+          <h3>سفارش‌ها</h3>
+          <table class="table">
+            <thead><tr><th>شناسه</th><th>کاربر</th><th>آیتم</th><th>مبلغ</th><th>زمان</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+        return;
+      }
+      if(route==='settings'){
+        el.innerHTML = `
+          <h3>تنظیمات</h3>
+          <div class="card" style="padding:12px">
+            <div class="field"><label>لینک واتساپ</label><input id="s_whats" placeholder="https://wa.me/..." value="${state.support.whatsapp}" /></div>
+            <div class="field"><label>لینک تلگرام</label><input id="s_tg" placeholder="https://t.me/..." value="${state.support.telegram}" /></div>
+            <button class="btn" onclick="saveSettings()">ذخیره</button>
+          </div>`;
+        return;
+      }
+    }
+
+    function adminLogin(){
+      const u = $('#adminUser').value.trim();
+      const p = $('#adminPass').value.trim();
+      if(u && p){ state.admin = { loggedIn: true, user: u }; saveDB(); renderAdmin(); alert('با موفقیت وارد شدید.'); }
+      else alert('نام کاربری و رمز را وارد کنید');
+    }
+
+    function prefill(id){
+      const p = state.products.find(x=>x.id===id);
+      if(!p) return;
+      $('#p_id').value = p.id;
+      $('#p_name').value = p.name;
+      $('#p_cat').value = p.category;
+      $('#p_price').value = p.price;
+      $('#p_img').value = p.img;
+      $('#p_pop').value = p.popular ?? 5;
+    }
+
+    function clearForm(){
+      ['p_id','p_name','p_price','p_img','p_pop'].forEach(i=>{ const el = document.getElementById(i); if(el) el.value = '' });
+    }
+
+    function saveProduct(){
+      if(!state.admin.loggedIn) return alert('ابتدا وارد شوید.');
+      const id = $('#p_id').value.trim();
+      const name = $('#p_name').value.trim();
+      const category = $('#p_cat').value;
+      const price = parseFloat($('#p_price').value || '0');
+      const img = $('#p_img').value.trim();
+      const popular = parseInt($('#p_pop').value || '5');
+      if(!id || !name || !price) return alert('شناسه، نام و قیمت الزامی است.');
+      const idx = state.products.findIndex(p=>p.id===id);
+      const data = { id, name, category, price, img: img || 'https://via.placeholder.com/600x400', popular };
+      if(idx>-1) state.products[idx] = data; else state.products.push(data);
+      saveDB();
+      adminRoute('products');
+      renderCatalog();
+      alert('ذخیره شد.');
+    }
+
+    function deleteProduct(id){
+      if(!state.admin.loggedIn) return alert('ابتدا وارد شوید.');
+      if(confirm('حذف این محصول قطعی است؟')){
+        state.products = state.products.filter(p=>p.id!==id);
+        saveDB();
+        adminRoute('products');
+        renderCatalog();
+      }
+    }
+
+    function saveSettings(){
+      if(!state.admin.loggedIn) return alert('ابتدا وارد شوید.');
+      state.support.whatsapp = $('#s_whats').value.trim() || defaultSupport.whatsapp;
+      state.support.telegram = $('#s_tg').value.trim() || defaultSupport.telegram;
+      saveDB();
+      applySupportLinks();
+      alert('تنظیمات ذخیره شد.');
+    }
+
+    // ===============================
+    // ======== جستجو و فیلتر =========
+    // ===============================
+    $('#searchInput').addEventListener('input', e=>{ state.filters.q = e.target.value; renderCatalog(); });
+    $('#filterCategory').addEventListener('change', e=>{ state.filters.category = e.target.value; renderCatalog(); });
+    $('#sortSelect').addEventListener('change', e=>{ state.filters.sort = e.target.value; renderCatalog(); });
+    $('#resetFilters').addEventListener('click', ()=>{ state.filters={ category:'all', q:'', sort:'pop' }; $('#searchInput').value=''; $('#filterCategory').value='all'; $('#sortSelect').value='pop'; renderCatalog(); });
+
+    // ===============================
+    // ============ دیگران ============
+    // ===============================
+    function subscribe(){
+      const val = $('#newsletterEmail').value.trim();
+      if(!val) return alert('ایمیل را وارد کنید');
+      alert('عضویت انجام شد: ' + val);
+      $('#newsletterEmail').value = '';
+    }
+
+    // دکمه‌ها
+    $('#darkToggle').addEventListener('click', toggleTheme);
+    $('#cartBtn').addEventListener('click', openCart);
+    $('#adminBtn').addEventListener('click', openAdmin);
+
+    // شروع
+    (function init(){
+      const theme = localStorage.getItem(THEME_KEY) || 'dark';
+      applyTheme(theme);
+      loadDB();
+      renderCatalog();
+      refreshLastOrders();
+      applySupportLinks();
+      document.getElementById('year').textContent = new Date().getFullYear();
+    })();
+  </script>
+</body>
+</html>
